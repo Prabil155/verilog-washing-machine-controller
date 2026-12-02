@@ -1,0 +1,103 @@
+
+`timescale 1ns / 1ps
+
+module washing_machine_tb;
+
+    // Testbench signals
+    reg clk;
+    reg rst;
+    reg start;
+    reg [2:0] cycle_select;
+
+    wire [3:0] water_level;
+    wire [3:0] spin_speed;
+    wire [6:0] time_remaining;
+
+    wire washing_active;
+    wire rinse_active;
+    wire spin_active;
+    wire cycle_complete;
+
+    // Instantiate Unit Under Test
+    washing_machine uut (
+        .clk(clk),
+        .rst(rst),
+        .start(start),
+        .cycle_select(cycle_select),
+        .water_level(water_level),
+        .spin_speed(spin_speed),
+        .time_remaining(time_remaining),
+        .washing_active(washing_active),
+        .rinse_active(rinse_active),
+        .spin_active(spin_active),
+        .cycle_complete(cycle_complete)
+    );
+
+    // Clock generation: 10ns period
+    initial begin
+        clk = 0;
+        forever #5 clk = ~clk;
+    end
+
+    // Test stimulus
+    initial begin
+
+        // Initialize signals
+        rst = 1;
+        start = 0;
+        cycle_select = 3'b000;
+
+        // Reset
+        #100;
+        rst = 0;
+
+        // Select washing cycle
+        #10;
+        cycle_select = 3'b001;
+
+        // Start washing
+        start = 1;
+        #10;
+        start = 0;
+
+        // Wait for complete washing cycle
+        wait(cycle_complete == 1'b1);
+
+        #20;
+
+        $display("Washing cycle completed successfully!");
+
+        $stop;
+
+    end
+
+    // Monitor signals
+    initial begin
+        $monitor(
+            "Time=%0t | State=%b | Water=%d | Speed=%d | Remaining=%d | Wash=%b | Rinse=%b | Spin=%b | Complete=%b",
+            $time,
+            uut.state,
+            water_level,
+            spin_speed,
+            time_remaining,
+            washing_active,
+            rinse_active,
+            spin_active,
+            cycle_complete
+        );
+    end
+
+    // Waveform generation
+    initial begin
+        $dumpfile("washing_machine_tb.vcd");
+        $dumpvars(0, washing_machine_tb);
+    end
+
+    // Simulation timeout
+    initial begin
+        #2000000;
+        $display("ERROR: Simulation timeout!");
+        $stop;
+    end
+
+endmodule
